@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>JAGM-AMCH Alumni Tool</title>
+  <title>JAGM AMCH Alumni Tool</title>
   <style>
     :root {
       --dark-blue:#1e3a8a; --light-blue:#3b82f6;
@@ -59,7 +59,7 @@
 <body>
 <div class="container">
   <div class="header">
-    <h1>🎓 Dr Kembhavi's Alumni Tool</h1>
+    <h1>🎓 JAGM AMCH Alumni Tool</h1>
     <p>Jain AGM Ayurvedic Medical College &amp; Hospital — Alumni Registration &amp; Management</p>
     <span id="fbStatus" class="fb-status fb-err">⏳ Connecting to database…</span>
   </div>
@@ -185,9 +185,15 @@
         <h3>Download Reports</h3>
         <button class="dl-btn" onclick="downloadAll()">⬇ Download All</button>
         <button class="dl-btn" onclick="toggleBatchPanel()">📂 Download by Batch</button>
+        <button class="dl-btn" style="background:#7c3aed" onclick="printDirectory('all')">🖨 Print All Batches</button>
+        <button class="dl-btn" style="background:#7c3aed" onclick="togglePrintPanel()">🖨 Print by Batch</button>
         <div id="batchPanel" class="hidden" style="margin-top:14px">
-          <p style="margin-bottom:8px;font-size:.9rem;color:var(--gray)">Select a batch:</p>
+          <p style="margin-bottom:8px;font-size:.9rem;color:var(--gray)">Select a batch to download:</p>
           <div id="batchBtns"></div>
+        </div>
+        <div id="printPanel" class="hidden" style="margin-top:14px">
+          <p style="margin-bottom:8px;font-size:.9rem;color:var(--gray)">Select a batch to print:</p>
+          <div id="printBtns"></div>
         </div>
       </div>
 
@@ -362,10 +368,117 @@
       const cnt = allAlumni.filter(s => s.admissionBatch === b).length;
       return `<button class="dl-btn" onclick="downloadBatch('${b}')">⬇ ${b} (${cnt})</button>`;
     }).join('');
+    document.getElementById('printBtns').innerHTML = batches.map(b => {
+      const cnt = allAlumni.filter(s => s.admissionBatch === b).length;
+      return `<button class="dl-btn" style="background:#7c3aed" onclick="printDirectory('${b}')">🖨 ${b} (${cnt})</button>`;
+    }).join('');
   }
+
+  // ── Print Directory ───────────────────────────────
+  window.printDirectory = (batchFilter) => {
+    if (!allAlumni.length) { alert('No alumni data loaded. Click Refresh first.'); return; }
+
+    const data = batchFilter === 'all' ? allAlumni : allAlumni.filter(s => s.admissionBatch === batchFilter);
+    const batches = [...new Set(data.map(s => s.admissionBatch))].sort();
+
+    const batchSections = batches.map(batch => {
+      const members = data.filter(s => s.admissionBatch === batch);
+      const rows = members.map((s, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td><strong>${s.fullName}</strong></td>
+          <td>${s.regNo}</td>
+          <td>${s.whatsappNumber}</td>
+          <td>${s.email}</td>
+          <td>${s.occupation}</td>
+          <td>${s.maritalStatus}</td>
+          <td>${s.pgEnrolled ? `Yes${s.pgCollege ? '<br><small>'+s.pgCollege+'</small>' : ''}` : 'No'}</td>
+          <td>${s.boardRegNo || '—'}</td>
+        </tr>`).join('');
+      return `
+        <div class="batch-block">
+          <h2>Admission Batch: ${batch}</h2>
+          <p class="batch-count">Total Alumni: ${members.length}</p>
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Full Name</th>
+                <th>Reg No.</th>
+                <th>WhatsApp</th>
+                <th>Email</th>
+                <th>Occupation</th>
+                <th>Marital Status</th>
+                <th>PG Studies</th>
+                <th>Board Reg No.</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>`;
+    }).join('');
+
+    const printTitle = batchFilter === 'all'
+      ? 'Alumni Directory — All Batches'
+      : `Alumni Directory — Batch ${batchFilter}`;
+
+    const printHTML = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>${printTitle}</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; color: #1e3a8a; padding: 20px; }
+    .cover { text-align: center; padding: 40px 20px; border-bottom: 3px solid #1e3a8a; margin-bottom: 30px; }
+    .cover h1 { font-size: 1.8rem; color: #1e3a8a; margin-bottom: 8px; }
+    .cover h2 { font-size: 1.2rem; color: #3b82f6; font-weight: normal; margin-bottom: 6px; }
+    .cover p { color: #6b7280; font-size: .9rem; }
+    .batch-block { margin-bottom: 40px; page-break-inside: avoid; }
+    .batch-block h2 { background: #1e3a8a; color: white; padding: 10px 15px; font-size: 1.1rem; border-radius: 6px 6px 0 0; }
+    .batch-count { background: #e0f2fe; padding: 6px 15px; font-size: .85rem; color: #1e3a8a; font-weight: 600; margin-bottom: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: .78rem; }
+    thead tr { background: #dbeafe; }
+    th { padding: 8px 6px; text-align: left; border: 1px solid #bfdbfe; color: #1e3a8a; font-weight: 700; }
+    td { padding: 7px 6px; border: 1px solid #e5e7eb; vertical-align: top; }
+    tr:nth-child(even) td { background: #f8fafc; }
+    small { font-size: .72rem; color: #6b7280; }
+    .footer { text-align: center; margin-top: 30px; padding-top: 15px; border-top: 2px solid #1e3a8a; font-size: .82rem; color: #6b7280; }
+    @media print {
+      .batch-block { page-break-before: auto; }
+      body { padding: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="cover">
+    <h1>🎓 Jain AGM Ayurvedic Medical College &amp; Hospital</h1>
+    <h2>Varur, Karnataka</h2>
+    <h1 style="margin-top:16px;font-size:1.5rem">${printTitle}</h1>
+    <p style="margin-top:10px">Generated on: ${new Date().toLocaleDateString('en-IN', {day:'numeric',month:'long',year:'numeric'})} &nbsp;|&nbsp; Total Alumni: ${data.length}</p>
+    <p style="margin-top:4px">Principal: Dr. Aakash Kembhavi, MD Ayurveda</p>
+  </div>
+  ${batchSections}
+  <div class="footer">
+    Jain AGM Ayurvedic Medical College &amp; Hospital, Varur, Karnataka &nbsp;|&nbsp; Alumni Registration System
+  </div>
+</body>
+</html>`;
+
+    const win = window.open('', '_blank');
+    win.document.write(printHTML);
+    win.document.close();
+    win.onload = () => { win.focus(); win.print(); };
+  };
 
   window.toggleBatchPanel = () => {
     document.getElementById('batchPanel').classList.toggle('hidden');
+    document.getElementById('printPanel').classList.add('hidden');
+  };
+
+  window.togglePrintPanel = () => {
+    document.getElementById('printPanel').classList.toggle('hidden');
+    document.getElementById('batchPanel').classList.add('hidden');
   };
 
   // ── CSV helpers ───────────────────────────────────
